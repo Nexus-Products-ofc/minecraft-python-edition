@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Minecraft: Python Edition</title>
+  <meta name="description" content="Minecraft: Python Edition — Recriação clássica do Minecraft em Python. Jogue a versão Indev 2010 agora." />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --green: #5c9e31;
+      --dark-green: #3a6b1e;
+      --dirt: #8b5a2b;
+      --sky: #87ceeb;
+      --night: #0a0e17;
+      --accent: #f4d35e;
+      --glass: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--night);
+      color: #e8e8e8;
+      overflow-x: hidden;
+      line-height: 1.6;
+    }
+
+    /* Particles canvas */
+    #particles {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 2rem;
+      background: linear-gradient(180deg, #0a1628 0%, #1a2f1a 40%, #2d4a22 70%, #1a2f1a 100%);
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: 
+        radial-gradient(circle at 20% 30%, rgba(92, 158, 49, 0.15) 0%, transparent 40%),
+        radial-gradient(circle at 80% 70%, rgba(244, 211, 94, 0.1) 0%, transparent 40%);
+      z-index: 1;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 900px;
+    }
+
+    .logo {
+      font-family: 'Press Start 2P', cursive;
+      font-size: clamp(1.8rem, 6vw, 3.5rem);
+      color: #fff;
+      text-shadow: 
+        4px 4px 0 #3a6b1e,
+        8px 8px 0 rgba(0,0,0,0.3);
+      margin-bottom: 1.5rem;
+      letter-spacing: 2px;
+      animation: float 4s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-12px); }
+    }
+
+    .tagline {
+      font-size: clamp(1rem, 2.5vw, 1.4rem);
+      color: #b8d4a8;
+      margin-bottom: 2.5rem;
+      font-weight: 600;
+    }
+
+    .version-badge {
+      display: inline-block;
+      background: var(--green);
+      color: #fff;
+      padding: 0.4rem 1.2rem;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 2rem;
+      box-shadow: 0 4px 15px rgba(92, 158, 49, 0.4);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      margin-top: 1.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.9rem 1.8rem;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 1rem;
+      text-decoration: none;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--green);
+      color: white;
+      box-shadow: 0 6px 20px rgba(92, 158, 49, 0.45);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-4px) scale(1.03);
+      box-shadow: 0 12px 30px rgba(92, 158, 49, 0.6);
+      background: #6bb83a;
+    }
+
+    .btn-secondary {
+      background: var(--glass);
+      color: #fff;
+      border-color: rgba(255,255,255,0.2);
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.15);
+      transform: translateY(-3px);
+    }
+
+    /* Scroll indicator */
+    .scroll-hint {
+      position: absolute;
+      bottom: 2.5rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      animation: bounce 2s infinite;
+      color: rgba(255,255,255,0.6);
+      font-size: 0.9rem;
+    }
+
+    @keyframes bounce {
+      0%, 20%, 50%, 80%, 100% { transform: translateX(-50%) translateY(0); }
+      40% { transform: translateX(-50%) translateY(-12px); }
+      60% { transform: translateX(-50%) translateY(-6px); }
+    }
+
+    /* Sections */
+    section {
+      position: relative;
+      z-index: 2;
+      padding: 6rem 1.5rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    .section-title {
+      font-family: 'Press Start 2P', cursive;
+      font-size: clamp(1.2rem, 3vw, 1.8rem);
+      color: var(--accent);
+      text-align: center;
+      margin-bottom: 3rem;
+      text-shadow: 3px 3px 0 rgba(0,0,0,0.4);
+    }
+
+    /* Feature cards */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--glass);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 1.8rem;
+      backdrop-filter: blur(12px);
+      transition: all 0.4s ease;
+      opacity: 0;
+      transform: translateY(40px);
+    }
+
+    .card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card:hover {
+      transform: translateY(-8px);
+      border-color: var(--green);
+      box-shadow: 0 15px 40px rgba(92, 158, 49, 0.2);
+    }
+
+    .card-icon {
+      font-size: 2.2rem;
+      margin-bottom: 1rem;
+    }
+
+    .card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 0.6rem;
+      color: #fff;
+    }
+
+    .card p {
+      color: #a0b0a0;
+      font-size: 0.95rem;
+    }
+
+    /* How to play */
+    .code-block {
+      background: #0d1117;
+      border: 1px solid #30363d;
+      border-radius: 12px;
+      padding: 1.5rem;
+      font-family: 'Courier New', monospace;
+      font-size: 0.95rem;
+      overflow-x: auto;
+      margin: 1.5rem 0;
+      position: relative;
+    }
+
+    .code-block code {
+      color: #7ee787;
+    }
+
+    .copy-btn {
+      position: absolute;
+      top: 0.8rem;
+      right: 0.8rem;
+      background: #21262d;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 0.3rem 0.7rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      background: #30363d;
+    }
+
+    /* Timeline / Roadmap */
+    .timeline {
+      position: relative;
+      padding-left: 2rem;
+      border-left: 3px solid var(--green);
+      margin: 2rem 0;
+    }
+
+    .timeline-item {
+      margin-bottom: 2.5rem;
+      opacity: 0;
+      transform: translateX(-20px);
+      transition: all 0.6s ease;
+    }
+
+    .timeline-item.visible {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .timeline-item::before {
+      content: '';
+      position: absolute;
+      left: -2.55rem;
+      width: 14px;
+      height: 14px;
+      background: var(--green);
+      border-radius: 50%;
+      border: 3px solid var(--night);
+    }
+
+    .timeline-item h4 {
+      color: var(--accent);
+      margin-bottom: 0.3rem;
+    }
+
+    /* Footer */
+    footer {
+      text-align: center;
+      padding: 4rem 1.5rem;
+      background: #05080f;
+      border-top: 1px solid rgba(255,255,255,0.05);
+      position: relative;
+      z-index: 2;
+    }
+
+    footer a {
+      color: var(--green);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    .credits {
+      margin-top: 1.5rem;
+      font-size: 0.9rem;
+      color: #6b7c6b;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .btn-group {
+        flex-direction: column;
+        align-items: center;
+      }
+      .btn {
+        width: 100%;
+        max-width: 280px;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particles"></canvas>
+
+  <!-- HERO -->
+  <header class="hero">
+    <div class="hero-content">
+      <div class="version-badge">Indev 20100223 • Python Edition</div>
+      <h1 class="logo">MINECRAFT<br>PYTHON EDITION</h1>
+      <p class="tagline">A recriação clássica e nostálgica do Minecraft em Python puro.<br>Baseado no lendário projeto de Indev 2010.</p>
+      <div class="btn-group">
+        <a href="#jogar" class="btn btn-primary">▶ Jogar Agora</a>
+        <a href="https://github.com/Nexus-Products-ofc/minecraft-python-edition" class="btn btn-secondary" target="_blank">GitHub</a>
+        <a href="https://github.com/pythonengineer/minecraft-python" class="btn btn-secondary" target="_blank">Código Original</a>
+      </div>
+    </div>
+    <div class="scroll-hint">↓ Role para explorar</div>
+  </header>
+
+  <!-- FEATURES -->
+  <section id="features">
+    <h2 class="section-title">O que tem nessa versão</h2>
+    <div class="features">
+      <div class="card">
+        <div class="card-icon">🏠</div>
+        <h3>Casa de Madeira</h3>
+        <p>Spawn clássico com a icônica casa de madeira do Indev.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🐄</div>
+        <h3>Mobs & Animais</h3>
+        <p>Animais passivos, farming e sistema de vida realista da época.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🔥</div>
+        <h3>Fornalhas & Crafting</h3>
+        <p>Workbench, fornalhas, ferramentas com durabilidade e armadura.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">💥</div>
+        <h3>TNT & Explosivos</h3>
+        <p>Explosões, tochas, baús e líquidos com física avançada de 2010.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">🌅</div>
+        <h3>Ciclo Dia/Noite</h3>
+        <p>Dia e noite dinâmicos + dificuldades configuráveis.</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">💾</div>
+        <h3>Salvar Mundos (NBT)</h3>
+        <p>Salve seus mundos em arquivos .mclevel compatíveis com a época.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMO JOGAR -->
+  <section id="jogar">
+    <h2 class="section-title">Como Jogar</h2>
+    <p style="text-align:center; max-width:600px; margin:0 auto 2rem; color:#a0b0a0;">
+      Instale com um único comando e entre no mundo clássico em segundos.
+    </p>
+
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+      <code>pip install minecraft-python==20100223<br>python -m mc.net.minecraft.client.Minecraft</code>
+    </div>
+
+    <p style="text-align:center; margin-top:1.5rem; color:#8a9a8a; font-size:0.95rem;">
+      Requer Python 3.9+, Pyglet, Cython, NumPy e OpenGL.
+    </p>
+  </section>
+
+  <!-- ROADMAP -->
+  <section id="roadmap">
+    <h2 class="section-title">Roadmap</h2>
+    <div class="timeline">
+      <div class="timeline-item">
+        <h4>✅ Indev 20100223 (Atual)</h4>
+        <p>Versão completa e jogável. Pinturas, logs, crafting avançado.</p>
+      </div>
+      <div class="timeline-item">
+        <h4>🔄 Melhorias da comunidade</h4>
+        <p>Interface moderna, melhor performance, suporte a mais plataformas.</p>
+      </div>
+      <div class="timeline-item">
+        <h4>🚀 Expansão futura</h4>
+        <p>Possível evolução em direção a versões posteriores (Infdev, Alpha...).</p>
+      </div>
+      <div class="timeline-item">
+        <h4>🌟 Visão de longo prazo</h4>
+        <p>Manter viva a nostalgia do Minecraft clássico em Python puro.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <p style="font-family:'Press Start 2P',cursive; font-size:0.9rem; margin-bottom:1rem;">
+      MINECRAFT PYTHON EDITION
+    </p>
+    <p>
+      Baseado no projeto original de <a href="https://github.com/pythonengineer" target="_blank">pythonengineer</a><br>
+      Site e lançamento por <a href="https://github.com/Nexus-Products-ofc" target="_blank">Nexus-Products-ofc</a>
+    </p>
+    <div class="credits">
+      Minecraft é uma marca registrada da Mojang / Microsoft.<br>
+      Este é um projeto não-oficial de recriação histórica para fins educacionais e nostálgicos.
+    </div>
+  </footer>
+
+  <script>
+    // Particle system
+    const canvas = document.getElementById('particles');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    class Particle {
+      constructor() {
+        this.reset();
+      }
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 2.5 + 0.5;
+        this.speedY = Math.random() * 0.4 + 0.1;
+        this.opacity = Math.random() * 0.5 + 0.1;
+      }
+      update() {
+        this.y += this.speedY;
+        if (this.y > canvas.height) this.reset();
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(180, 220, 140, ${this.opacity})`;
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < 60; i++) particles.push(new Particle());
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => {
+        p.update();
+        p.draw();
+      });
+      requestAnimationFrame(animate);
+    }
+    animate();
+
+    // Scroll animations
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+        }
+      });
+    }, { threshold: 0.15 });
+
+    document.querySelectorAll('.card, .timeline-item').forEach(el => {
+      observer.observe(el);
+    });
+
+    // Copy code
+    function copyCode(btn) {
+      const code = btn.parentElement.querySelector('code').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        btn.textContent = 'Copiado!';
+        setTimeout(() => btn.textContent = 'Copiar', 2000);
+      });
+    }
+  </script>
+</body>
+</html>
